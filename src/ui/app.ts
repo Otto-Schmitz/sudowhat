@@ -27,6 +27,7 @@ function diffKey(difficulty: string): MessageKey {
 }
 
 export function mountApp(root: HTMLElement): void {
+  root.classList.add('app');
   let settings = loadSettings();
   let stats = loadStats();
   const game = new Game();
@@ -43,10 +44,12 @@ export function mountApp(root: HTMLElement): void {
   const kicker = el('p', 'kicker');
   const title = el('h1');
   const subtitle = el('p', 'subtitle');
-  const pauseBtn = button('ghost');
+  const pauseBtn = button('icon-btn');
+  pauseBtn.innerHTML = ICON_PAUSE;
   const timer = el('p', 'timer');
   timer.setAttribute('role', 'timer');
-  const menuBtn = button('ghost');
+  const menuBtn = button('icon-btn');
+  menuBtn.innerHTML = ICON_MENU;
   const brand = el('div', 'brand');
   const logo = document.createElement('span');
   logo.className = 'logo';
@@ -90,7 +93,14 @@ export function mountApp(root: HTMLElement): void {
   const digits = el('div', 'digits');
   for (let digit = 1; digit <= 9; digit++) {
     const key = button('digit');
-    key.textContent = String(digit);
+    const face = el('span', 'face');
+    face.textContent = String(digit);
+    const mark = el('span', 'check');
+    mark.hidden = true;
+    mark.setAttribute('aria-hidden', 'true');
+    mark.innerHTML =
+      '<svg viewBox="0 0 24 24"><path d="M5 12.5 9.2 17 19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    key.append(face, mark);
     const value = digit;
     key.addEventListener('click', () => {
       if (busy) return;
@@ -121,20 +131,32 @@ export function mountApp(root: HTMLElement): void {
   root.replaceChildren(top, boardWrap, hintLine, meta, keypad, seedLine, toast);
 
   const menuDialog = dialog();
+  menuDialog.classList.add('sheet');
+  const menuHead = el('div', 'menu-head');
   const menuTitle = el('h2');
   menuTitle.id = 'menu-title';
   menuDialog.setAttribute('aria-labelledby', 'menu-title');
+  const menuClose = button('icon-x');
+  menuClose.innerHTML = ICON_CLOSE;
+  menuHead.append(menuTitle, menuClose);
   const menuList = el('div', 'menu-list');
-  const newBtn = button('');
-  const mapBtn = button('');
-  const dailyBtn = button('');
-  const shareBtn = button('');
-  const statsBtn = button('');
-  const helpBtn = button('');
-  const settingsBtn = button('');
-  const menuClose = button('solid');
-  menuList.append(newBtn, mapBtn, dailyBtn, shareBtn, statsBtn, helpBtn, settingsBtn, menuClose);
-  menuDialog.querySelector('.dialog-body')!.append(menuTitle, menuList);
+  const newBtn = menuItem(ICON_PLUS);
+  const mapBtn = menuItem(ICON_MAP);
+  const dailyBtn = menuItem(ICON_CAL);
+  const shareBtn = menuItem(ICON_SHARE);
+  const statsBtn = menuItem(ICON_STATS);
+  const helpBtn = menuItem(ICON_HELP);
+  const settingsBtn = menuItem(ICON_GEAR);
+  menuList.append(
+    newBtn.button,
+    mapBtn.button,
+    dailyBtn.button,
+    shareBtn.button,
+    statsBtn.button,
+    helpBtn.button,
+    settingsBtn.button,
+  );
+  menuDialog.querySelector('.dialog-body')!.append(menuHead, menuList);
 
   const newDialog = dialog();
   const newTitle = el('h2');
@@ -289,17 +311,17 @@ export function mountApp(root: HTMLElement): void {
     kicker.textContent = t('app.kicker');
     title.textContent = t('app.title');
     document.title = t('app.title');
-    menuBtn.textContent = t('action.menu');
+    menuBtn.setAttribute('aria-label', t('action.menu'));
     menuBtn.setAttribute('aria-haspopup', 'dialog');
     menuTitle.textContent = t('menu.title');
-    newBtn.textContent = t('action.new');
-    mapBtn.textContent = t('action.newMap');
-    dailyBtn.textContent = t('action.daily');
-    shareBtn.textContent = t('action.share');
-    statsBtn.textContent = t('action.stats');
-    helpBtn.textContent = t('action.help');
-    settingsBtn.textContent = t('action.settings');
-    menuClose.textContent = t('action.close');
+    newBtn.label.textContent = t('action.new');
+    mapBtn.label.textContent = t('action.newMap');
+    dailyBtn.label.textContent = t('action.daily');
+    shareBtn.label.textContent = t('action.share');
+    statsBtn.label.textContent = t('action.stats');
+    helpBtn.label.textContent = t('action.help');
+    settingsBtn.label.textContent = t('action.settings');
+    menuClose.setAttribute('aria-label', t('action.close'));
     newTitle.textContent = t('new.title');
     modeLabel.textContent = t('new.mode');
     diffLabel.textContent = t('new.diff');
@@ -336,7 +358,7 @@ export function mountApp(root: HTMLElement): void {
     confirmBody.textContent = t('confirm.body');
     confirmYes.textContent = t('confirm.yes');
     confirmNo.textContent = t('confirm.no');
-    pauseBtn.textContent = t('action.pause');
+    pauseBtn.setAttribute('aria-label', t('action.pause'));
     pauseTitle.textContent = t('paused.title');
     pauseBody.textContent = t('paused.body');
     resumeBtn.textContent = t('action.resume');
@@ -364,7 +386,8 @@ export function mountApp(root: HTMLElement): void {
     timer.textContent = clock;
     timer.setAttribute('aria-label', t('timer', { time: clock }));
     const paused = view.status === 'paused';
-    pauseBtn.textContent = paused ? t('action.resume') : t('action.pause');
+    pauseBtn.innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
+    pauseBtn.setAttribute('aria-label', t(paused ? 'action.resume' : 'action.pause'));
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     pauseBtn.disabled = view.status === 'won' || view.status === 'lost' || busy;
     pauseCover.hidden = !paused;
@@ -381,13 +404,15 @@ export function mountApp(root: HTMLElement): void {
     notesBtn.setAttribute('aria-pressed', view.notesMode ? 'true' : 'false');
     undoBtn.disabled = !view.canUndo || busy;
     redoBtn.disabled = !view.canRedo || busy;
-    const counts = new Array<number>(10).fill(0);
-    for (const value of view.values) if (value) counts[value]! += 1;
     const noteMask = view.notesMode ? (view.notes[view.selected] ?? 0) : 0;
     for (let digit = 1; digit <= 9; digit++) {
       const key = digitButtons[digit - 1]!;
-      key.classList.toggle('complete', counts[digit] === 9);
+      const done = (view.doneMask & (1 << digit)) !== 0;
+      key.classList.toggle('complete', done);
       key.classList.toggle('on', view.notesMode && (noteMask & (1 << digit)) !== 0);
+      const mark = key.querySelector('.check');
+      if (mark instanceof HTMLElement) mark.hidden = !done;
+      key.setAttribute('aria-label', t(done ? 'digit.done' : 'digit', { n: digit }));
       key.disabled = busy;
     }
     paintBoard(board, cells, view, settings.regionColors);
@@ -496,9 +521,16 @@ export function mountApp(root: HTMLElement): void {
     else game.pause();
   });
   resumeBtn.addEventListener('click', () => game.resume());
-  menuBtn.addEventListener('click', () => menuDialog.showModal());
+  menuBtn.addEventListener('click', () => {
+    if (!busy && game.view().status === 'playing') game.pause();
+    menuDialog.showModal();
+  });
   menuClose.addEventListener('click', () => menuDialog.close());
-  newBtn.addEventListener('click', () => {
+  menuDialog.addEventListener('click', (event) => {
+    const box = menuDialog.querySelector('.dialog-body');
+    if (box && !box.contains(event.target as Node)) menuDialog.close();
+  });
+    newBtn.button.addEventListener('click', () => {
     menuDialog.close();
     const view = game.view();
     modeSelect.value = view.mode || 'classic';
@@ -507,7 +539,7 @@ export function mountApp(root: HTMLElement): void {
     paintDiff();
     newDialog.showModal();
   });
-  mapBtn.addEventListener('click', () => {
+  mapBtn.button.addEventListener('click', () => {
     menuDialog.close();
     const view = game.view();
     requestLaunch({
@@ -517,24 +549,24 @@ export function mountApp(root: HTMLElement): void {
       daily: false,
     });
   });
-  dailyBtn.addEventListener('click', () => {
+  dailyBtn.button.addEventListener('click', () => {
     menuDialog.close();
     requestLaunch(dailyChallenge());
   });
-  shareBtn.addEventListener('click', () => {
+  shareBtn.button.addEventListener('click', () => {
     menuDialog.close();
     void share();
   });
-  statsBtn.addEventListener('click', () => {
+  statsBtn.button.addEventListener('click', () => {
     menuDialog.close();
     fillStats();
     statsDialog.showModal();
   });
-  helpBtn.addEventListener('click', () => {
+  helpBtn.button.addEventListener('click', () => {
     menuDialog.close();
     helpDialog.showModal();
   });
-  settingsBtn.addEventListener('click', () => {
+  settingsBtn.button.addEventListener('click', () => {
     menuDialog.close();
     themeSelect.value = settings.theme;
     langSelect.value = settings.lang;
@@ -773,11 +805,38 @@ function applyTheme(theme: ThemeChoice): void {
   const dark =
     theme === 'dark' ||
     (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14181e' : '#0c6b66');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#10151f' : '#f4f7fb');
 }
 
 function modeLang(locale: string): MessageKey {
   return `lang.${locale}` as MessageKey;
+}
+
+function glyph(markup: string): string {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${markup}</svg>`;
+}
+
+const ICON_PAUSE = glyph('<path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>');
+const ICON_PLAY = glyph('<path d="M8 5.5v13l11-6.5L8 5.5z" fill="currentColor"/>');
+const ICON_MENU = glyph('<path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+const ICON_CLOSE = glyph('<path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+const ICON_PLUS = glyph('<path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+const ICON_MAP = glyph('<path d="M8 4 4 6v14l4-2 8 2 4-2V4l-4 2-8-2zM8 4v14M16 6v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>');
+const ICON_CAL = glyph('<path d="M7 4v3M17 4v3M5 9h14M6 6h12a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+const ICON_SHARE = glyph('<path d="M8 12.5 16 8M8 12.5 16 17M7 13.5a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zM17 9.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zM17 19.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z" fill="none" stroke="currentColor" stroke-width="1.8"/>');
+const ICON_STATS = glyph('<path d="M5 19V10M12 19V5M19 19v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+const ICON_HELP = glyph('<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.8-1.2 1.6V14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 17h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>');
+const ICON_GEAR = glyph('<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+
+function menuItem(icon: string): { button: HTMLButtonElement; label: HTMLSpanElement } {
+  const node = button('menu-item');
+  const mark = el('span', 'menu-glyph');
+  mark.innerHTML = icon;
+  const label = el('span', 'menu-label');
+  const chevron = el('span', 'menu-chev');
+  chevron.setAttribute('aria-hidden', 'true');
+  node.append(mark, label, chevron);
+  return { button: node, label };
 }
 
 function el(tag: string, className?: string): HTMLElement {

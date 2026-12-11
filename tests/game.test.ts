@@ -32,6 +32,27 @@ describe('partida', () => {
     expect(game.view().values[cell]).toBe(wrong);
   });
 
+  it('marca o botão quando os nove acertos de um número estão na grade', () => {
+    const game = new Game();
+    game.load(puzzle, false);
+    const digit = puzzle.solution.find((value) => {
+      const placed = puzzle.solution.filter((item) => item === value).length;
+      const given = puzzle.givens.filter((item, index) => item !== 0 && puzzle.solution[index] === value).length;
+      return placed === 9 && given < 9;
+    });
+    expect(digit).toBeGreaterThan(0);
+    expect(game.view().doneMask & (1 << digit!)).toBe(0);
+    for (let i = 0; i < 81; i++) {
+      if (puzzle.solution[i] !== digit || puzzle.givens[i]) continue;
+      game.select(i);
+      game.inputDigit(digit!);
+    }
+    expect(game.view().doneMask & (1 << digit!)).toBeGreaterThan(0);
+    const pending = puzzle.solution.findIndex((value, index) => value !== digit && puzzle.givens[index] === 0);
+    expect(pending).toBeGreaterThanOrEqual(0);
+    expect(game.view().doneMask & (1 << puzzle.solution[pending]!)).toBe(0);
+  });
+
   it('completa a grade e oferece dica em três passos', () => {
     const game = new Game();
     game.setFlags({ showConflicts: true, clearNotes: true, mistakeLimit: false });

@@ -47,7 +47,7 @@ export const defaultSettings = (): Settings => ({
   showConflicts: true,
   clearNotes: true,
   mistakeLimit: false,
-  regionColors: true,
+  regionColors: false,
 });
 
 function readJson<T>(key: string): T | null {

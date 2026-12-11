@@ -56,5 +56,5 @@ O gerador, o classificador e a grade passam a usar o modo sem mais nenhum `if`.
 - Killer (gaiolas de soma) ficou para uma fase seguinte. O lugar natural é um campo opcional na variante, ao lado de `groups` e `exclusions`.
 - Não há swordfish, XY-wing, chains nem forcing chains. Puzzle que precise disso sai como expert.
 - A solução fica no `localStorage` para retomada, erros e dicas. Quem abrir o armazenamento vê a resposta.
-- Em telas mais estreitas que 408 px a grade rola na horizontal para as casas não ficarem menores que 44 px. Os botões do teclado também têm pelo menos 44 px.
+- No celular a partida inteira cabe na altura da tela. A grade e o teclado encolhem juntos; em um aparelho muito baixo as casas ficam menores que 44 px.
 - Não há assets nem fontes baixadas. O texto usa a fonte do sistema, inclusive para japonês, russo e chinês.

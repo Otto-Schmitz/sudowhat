@@ -58,6 +58,7 @@ export interface GameView {
   errors: boolean[];
   showConflicts: boolean;
   mistakeLimit: boolean;
+  doneMask: number;
   counted: boolean;
   winRecorded: boolean;
   lossRecorded: boolean;
@@ -364,6 +365,13 @@ export class Game {
         if (value && !this.givens[i] && value !== this.solution[i]) errors[i] = true;
       }
     }
+    const correct = new Array<number>(10).fill(0);
+    for (let i = 0; i < 81; i++) {
+      const digit = this.solution[i] ?? 0;
+      if (digit && this.values[i] === digit) correct[digit]! += 1;
+    }
+    let doneMask = 0;
+    for (let digit = 1; digit <= 9; digit++) if (correct[digit] === 9) doneMask |= 1 << digit;
     return {
       mode: this.mode,
       playMode: this.playMode,
@@ -388,6 +396,7 @@ export class Game {
       errors,
       showConflicts: this.showConflicts,
       mistakeLimit: this.mistakeLimit,
+      doneMask,
       counted: this.counted,
       winRecorded: this.winRecorded,
       lossRecorded: this.lossRecorded,
