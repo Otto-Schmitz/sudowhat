@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { generatePuzzle } from '../src/core/generator';
+import { classifyDifficulty, generatePuzzle } from '../src/core/generator';
 import { analyze } from '../src/core/logic';
 import { countSolutions, isValidAssignment } from '../src/core/solver';
-import { PLAY_MODES, type PlayMode } from '../src/core/types';
+import { DIFFICULTIES, PLAY_MODES, type Puzzle } from '../src/core/types';
 import { compile, jigsawProblems } from '../src/core/variants';
 
-function expectUnique(mode: PlayMode, seed: string) {
-  const puzzle = generatePuzzle({ mode, difficulty: 'easy', seed, maxAttempts: 1 });
+function expectUnique(puzzle: Puzzle) {
   const compiled = compile(puzzle.playMode, puzzle.regionIds);
   expect(puzzle.givens).toHaveLength(81);
   expect(puzzle.solution).toHaveLength(81);
@@ -18,14 +17,29 @@ function expectUnique(mode: PlayMode, seed: string) {
   const counted = countSolutions(puzzle.givens, compiled, 2, 100_000);
   expect(counted.capped).toBe(false);
   expect(counted.count).toBe(1);
-  return puzzle;
+  return compiled;
 }
 
 describe('gerador', () => {
   it('cada modo produz 20 puzzles de solução única', () => {
     for (const mode of PLAY_MODES) {
       for (let n = 0; n < 20; n++) {
-        expectUnique(mode, `${mode}-unico-${n}`);
+        expectUnique(generatePuzzle({ mode, difficulty: 'easy', seed: `${mode}-unico-${n}`, maxAttempts: 1 }));
+      }
+    }
+  });
+
+  it.each(PLAY_MODES)('%s respeita o nível escolhido, inclusive na reserva', (mode) => {
+    for (const difficulty of DIFFICULTIES) {
+      // No clássico, a seed 0 devolvia Médio ao selecionar Expert.
+      for (const maxAttempts of [undefined, 0]) {
+        const puzzle = generatePuzzle({ mode, difficulty, seed: '0', maxAttempts });
+        const compiled = expectUnique(puzzle);
+        const result = analyze(puzzle.givens, compiled);
+        expect(result.contradiction).toBe(false);
+        expect(classifyDifficulty(result.level, puzzle.givens.filter(Boolean).length, mode)).toBe(difficulty);
+        expect(puzzle.difficulty).toBe(difficulty);
+        expect(puzzle.achieved).toBe(difficulty);
       }
     }
   });

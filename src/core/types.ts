@@ -50,7 +50,7 @@ export interface GenerateOptions {
   mode: Mode;
   difficulty: Difficulty;
   seed: string;
-  /** Tentativas determinísticas para acertar a dificuldade. */
+  /** Tentativas com a semente da partida antes de usar a reserva do mesmo nível. */
   maxAttempts?: number;
 }
 

@@ -36,14 +36,14 @@ O solver não sabe o nome do modo. Ele só enxerga a variante compilada em `src/
 1. Inclua o identificador em `PlayMode` e em `PLAY_MODES` (`src/core/types.ts`).
 2. Em `compile()`, acrescente os grupos extras (diagonal, janela, região) ou os pares de exclusão (anti-cavalo). Cada grupo tem exatamente 9 casas.
 3. Se o mapa for aleatório, gere `regionIds` (81 números de 0 a 8) como o jigsaw faz, e valide tamanho e conectividade. As bordas grossas saem daí, não da lista de grupos.
-4. Ajuste o piso de pistas `FLOOR` e o limite `EXPERT_CLUES` em `src/core/generator.ts`. Mapa irregular costuma precisar de mais pistas.
+4. Ajuste o alvo de pistas `TARGET_CLUES` e o limite `EXPERT_CLUES` em `src/core/generator.ts`. Escolha uma `RESERVE_SEED` que gere os quatro níveis na primeira tentativa e valide com os testes do gerador.
 5. Adicione a chave `mode.seuModo` nos sete idiomas em `src/i18n/index.ts`. O TypeScript exige a chave em todos.
 
 O gerador, o classificador e a grade passam a usar o modo sem mais nenhum `if`.
 
 ## Decisões
 
-- **Dificuldade.** Fácil só com singles (nu ou oculto). Médio acrescenta pares e interseção entre grupos. Difícil acrescenta trios e X-Wing. Expert é o que essas técnicas não fecham, ou um puzzle com poucas pistas. A geração faz um número fixo de tentativas e fica com a mais próxima. O relógio não entra na escolha: assim a semente não muda de máquina para máquina. O teto de tentativas foi calibrado para ficar bem abaixo de 2 s.
+- **Dificuldade.** Fácil só com singles (nu ou oculto). Médio acrescenta pares e interseção entre grupos. Difícil acrescenta trios e X-Wing. Expert é o que essas técnicas não fecham, ou um puzzle com poucas pistas. O gerador só aceita o nível escolhido. Se esgotar as tentativas, usa uma grade de reserva do mesmo modo e nível e tenta permutar os dígitos com a semente da partida. O relógio não entra na escolha.
 - **Jigsaw.** Nove sementes crescem sempre pela região menor. Se uma região fecha cedo, uma célula da borda passa para uma região menor e a órfã entra no lugar, desde que os dois lados continuem conexos. Se 40 tentativas falharem, o mapa é cortado de uma árvore geradora aleatória da grade. Se o preenchimento não achar solução naquele mapa, ele é descartado.
 - **Anti-cavalo** não é um grupo de 9 casas. São pares de casas que não podem ter o mesmo número.
 - **Windoku.** As quatro janelas são os blocos 3×3 com canto em (2,2), (2,6), (6,2) e (6,6), em coordenadas de 1 a 9. As bordas grossas continuam sendo as regiões clássicas; a janela ganha um traço na cor de destaque.

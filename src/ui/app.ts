@@ -174,6 +174,7 @@ export function mountApp(root: HTMLElement): void {
     modeSelect.append(option);
   }
   modeField.append(modeLabel, modeSelect);
+  modeSelect.addEventListener('change', paintDiff);
   const diffLabel = el('span');
   const diffField = el('div', 'field');
   const segment = el('div', 'segment');
@@ -299,6 +300,7 @@ export function mountApp(root: HTMLElement): void {
   document.body.append(menuDialog, newDialog, settingsDialog, statsDialog, helpDialog, winDialog, loseDialog, confirmDialog);
 
   function paintDiff(): void {
+    diffField.hidden = modeSelect.value === 'surprise';
     for (const key of diffButtons) {
       const on = key.dataset.diff === chosenDiff;
       key.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -530,14 +532,17 @@ export function mountApp(root: HTMLElement): void {
     const box = menuDialog.querySelector('.dialog-body');
     if (box && !box.contains(event.target as Node)) menuDialog.close();
   });
-    newBtn.button.addEventListener('click', () => {
-    menuDialog.close();
+  function openNewGame(): void {
     const view = game.view();
-    modeSelect.value = view.mode || 'classic';
-    chosenDiff = view.difficulty || 'medium';
+    modeSelect.value = view.mode;
+    chosenDiff = view.difficulty;
     seedInput.value = '';
     paintDiff();
     newDialog.showModal();
+  }
+  newBtn.button.addEventListener('click', () => {
+    menuDialog.close();
+    openNewGame();
   });
   mapBtn.button.addEventListener('click', () => {
     menuDialog.close();
@@ -640,9 +645,7 @@ export function mountApp(root: HTMLElement): void {
   });
   loseNew.addEventListener('click', () => {
     loseDialog.close();
-    modeSelect.value = game.view().mode;
-    chosenDiff = game.view().difficulty;
-    newDialog.showModal();
+    openNewGame();
   });
   confirmYes.addEventListener('click', () => {
     const action = confirmAction;
