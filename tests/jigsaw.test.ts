@@ -11,14 +11,13 @@ describe('mapas jigsaw', () => {
     }
   });
 
-  it('não devolve sempre o bloco clássico', () => {
+  it('nunca devolve o bloco clássico', () => {
     const classic = classicRegionGrid().join(',');
-    let irregular = 0;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 80; i++) {
       const rng = mulberry32(hashSeed(`forma-${i}`));
       const ids = generateJigsawRegions(rng);
-      if (ids.join(',') !== classic) irregular++;
+      expect(jigsawProblems(ids)).toBeNull();
+      expect(ids.join(',')).not.toBe(classic);
     }
-    expect(irregular).toBeGreaterThan(8);
   });
 });

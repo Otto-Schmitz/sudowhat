@@ -1,4 +1,4 @@
-import type { Rng } from './rng';
+import { shuffle, type Rng } from './rng';
 import type { Compiled, Group, PlayMode } from './types';
 
 const NEIGHBORS: number[][] = Array.from({ length: 81 }, (_, i) => {
@@ -69,6 +69,11 @@ function isConnected(cells: number[]): boolean {
     }
   }
   return seen.size === cells.length;
+}
+
+function sameRegions(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  for (let i = 0; i < 81; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** `null` quando o mapa é válido. */
@@ -256,65 +261,79 @@ function randomSpanningTree(rng: Rng): number[][] {
   return adj;
 }
 
+function remainingLeaves(adj: number[][], alive: Uint8Array): number[] {
+  const leaves: number[] = [];
+  for (let i = 0; i < 81; i++) {
+    if (!alive[i]) continue;
+    let deg = 0;
+    for (const n of adj[i]!) if (alive[n]) deg++;
+    if (deg <= 1) leaves.push(i);
+  }
+  return leaves;
+}
+
+function growPendant(leaf: number, adj: number[][], alive: Uint8Array, rng: Rng): number[] | null {
+  const cells = [leaf];
+  const inSet = new Uint8Array(81);
+  inSet[leaf] = 1;
+  while (cells.length < 9) {
+    const frontier: number[] = [];
+    const seen = new Uint8Array(81);
+    for (const cell of cells) {
+      for (const n of adj[cell]!) {
+        if (!alive[n] || inSet[n] || seen[n]) continue;
+        seen[n] = 1;
+        frontier.push(n);
+      }
+    }
+    if (frontier.length === 0) return null;
+    const next = frontier[Math.floor(rng() * frontier.length)]!;
+    inSet[next] = 1;
+    cells.push(next);
+  }
+  return cells;
+}
+
+function remainderConnected(adj: number[][], alive: Uint8Array, removing: number[]): boolean {
+  const gone = new Uint8Array(81);
+  for (const cell of removing) gone[cell] = 1;
+  let start = -1;
+  let count = 0;
+  for (let i = 0; i < 81; i++) {
+    if (!alive[i] || gone[i]) continue;
+    count++;
+    if (start < 0) start = i;
+  }
+  if (count === 0) return true;
+  const seen = new Uint8Array(81);
+  const stack = [start];
+  seen[start] = 1;
+  let got = 1;
+  while (stack.length) {
+    const cur = stack.pop()!;
+    for (const n of adj[cur]!) {
+      if (!alive[n] || gone[n] || seen[n]) continue;
+      seen[n] = 1;
+      got++;
+      stack.push(n);
+    }
+  }
+  return got === count;
+}
+
 function carveTree(rng: Rng): number[] | null {
   const adj = randomSpanningTree(rng);
   const alive = new Uint8Array(81).fill(1);
   const owner = new Int8Array(81).fill(-1);
 
-  const subtree = (root: number) => {
-    const parent = new Int16Array(81).fill(-1);
-    const order: number[] = [];
-    const stack = [root];
-    parent[root] = root;
-    while (stack.length) {
-      const cur = stack.pop()!;
-      order.push(cur);
-      for (const n of adj[cur]!) {
-        if (!alive[n] || parent[n] !== -1) continue;
-        parent[n] = cur;
-        stack.push(n);
-      }
-    }
-    const sizes = new Int16Array(81);
-    for (let i = order.length - 1; i >= 0; i--) {
-      const cur = order[i]!;
-      let total = 1;
-      for (const n of adj[cur]!) if (parent[n] === cur) total += sizes[n]!;
-      sizes[cur] = total;
-    }
-    return { parent, sizes };
-  };
-
-  const collect = (parent: Int16Array, node: number): number[] => {
-    const cells = [node];
-    const stack = [node];
-    while (stack.length) {
-      const cur = stack.pop()!;
-      for (const n of adj[cur]!) {
-        if (parent[n] === cur) {
-          cells.push(n);
-          stack.push(n);
-        }
-      }
-    }
-    return cells;
-  };
-
   for (let reg = 0; reg < 8; reg++) {
-    const roots: number[] = [];
-    for (let i = 0; i < 81; i++) if (alive[i]) roots.push(i);
+    const leaves = shuffle(remainingLeaves(adj, alive), rng);
     let carved: number[] | null = null;
-    const tries = Math.min(roots.length, 24);
-    for (let t = 0; t < tries && !carved; t++) {
-      const root = roots[Math.floor(rng() * roots.length)]!;
-      const { parent, sizes } = subtree(root);
-      const candidates: number[] = [];
-      for (const node of roots) {
-        if (node !== root && sizes[node] === 9) candidates.push(node);
-      }
-      if (candidates.length === 0) continue;
-      const node = candidates[Math.floor(rng() * candidates.length)]!;
-      carved = collect(parent, node);
+    for (const leaf of leaves) {
+      const cells = growPendant(leaf, adj, alive, rng);
+      if (!cells || !remainderConnected(adj, alive, cells)) continue;
+      carved = cells;
+      break;
     }
     if (!carved) return null;
     for (const cell of carved) {
@@ -327,21 +346,86 @@ function carveTree(rng: Rng): number[] | null {
   return jigsawProblems(ids) === null ? ids : null;
 }
 
+function snakePath(rng: Rng): number[] {
+  const path: number[] = [];
+  const flipH = rng() < 0.5;
+  const flipV = rng() < 0.5;
+  const transpose = rng() < 0.5;
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      let rr = r;
+      let cc = r % 2 === 0 ? c : 8 - c;
+      if (flipH) cc = 8 - cc;
+      if (flipV) rr = 8 - rr;
+      if (transpose) {
+        const swap = rr;
+        rr = cc;
+        cc = swap;
+      }
+      path.push(rr * 9 + cc);
+    }
+  }
+  return path;
+}
+
+function reversePrefix(path: number[], end: number): void {
+  for (let i = 0, j = end; i < j; i++, j--) {
+    const tmp = path[i]!;
+    path[i] = path[j]!;
+    path[j] = tmp;
+  }
+}
+
+function reverseSuffix(path: number[], start: number): void {
+  for (let i = start, j = path.length - 1; i < j; i++, j--) {
+    const tmp = path[i]!;
+    path[i] = path[j]!;
+    path[j] = tmp;
+  }
+}
+
+/** Caminho hamiltoniano aleatório, cortado em 9 trechos conexos de 9 células. */
+function pathRegions(rng: Rng): number[] {
+  const path = snakePath(rng);
+  for (let step = 0; step < 600; step++) {
+    const fromStart = rng() < 0.5;
+    const end = fromStart ? path[0]! : path[path.length - 1]!;
+    const options = NEIGHBORS[end]!;
+    const next = options[Math.floor(rng() * options.length)]!;
+    const idx = path.indexOf(next);
+    if (idx < 0) continue;
+    if (fromStart) {
+      if (idx > 1) reversePrefix(path, idx - 1);
+    } else if (idx < path.length - 2) {
+      reverseSuffix(path, idx + 1);
+    }
+  }
+  const ids = new Array<number>(81);
+  for (let i = 0; i < 81; i++) ids[path[i]!] = Math.floor(i / 9);
+  return ids;
+}
+
 /**
  * Nove regiões conexas de 9 células. O caminho principal cresce a partir de
  * 9 sementes, sempre pela região menor, e reequilibra a borda se empacar.
  * Se isso falhar, corta uma árvore geradora aleatória em blocos de 9.
+ * Se ainda falhar, corta um caminho hamiltoniano aleatório. O mapa nunca fica igual ao clássico.
  */
 export function generateJigsawRegions(rng: Rng): number[] {
+  const classic = classicRegionGrid();
   for (let attempt = 0; attempt < 40; attempt++) {
     const grown = growOnce(rng);
-    if (grown) return grown;
+    if (grown && !sameRegions(grown, classic)) return grown;
   }
   for (let attempt = 0; attempt < 30; attempt++) {
     const carved = carveTree(rng);
-    if (carved) return carved;
+    if (carved && !sameRegions(carved, classic)) return carved;
   }
-  return classicRegionGrid();
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const ids = pathRegions(rng);
+    if (jigsawProblems(ids) === null && !sameRegions(ids, classic)) return ids;
+  }
+  throw new Error('Não foi possível gerar o mapa aleatório');
 }
 
 export function compile(mode: PlayMode, regionIds: ArrayLike<number>): Compiled {

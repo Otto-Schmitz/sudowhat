@@ -3,7 +3,7 @@ import { classifyDifficulty, generatePuzzle } from '../src/core/generator';
 import { analyze } from '../src/core/logic';
 import { countSolutions, isValidAssignment } from '../src/core/solver';
 import { DIFFICULTIES, PLAY_MODES, type Puzzle } from '../src/core/types';
-import { compile, jigsawProblems } from '../src/core/variants';
+import { classicRegionGrid, compile, jigsawProblems } from '../src/core/variants';
 
 function expectUnique(puzzle: Puzzle) {
   const compiled = compile(puzzle.playMode, puzzle.regionIds);
@@ -26,6 +26,15 @@ describe('gerador', () => {
       for (let n = 0; n < 20; n++) {
         expectUnique(generatePuzzle({ mode, difficulty: 'easy', seed: `${mode}-unico-${n}`, maxAttempts: 1 }));
       }
+    }
+  });
+
+  it('mapa aleatório não usa as regiões clássicas', () => {
+    const classic = classicRegionGrid().join(',');
+    for (let n = 0; n < 24; n++) {
+      const puzzle = generatePuzzle({ mode: 'jigsaw', difficulty: 'expert', seed: `jigsaw-mapa-${n}` });
+      expect(puzzle.regionIds.join(',')).not.toBe(classic);
+      expect(jigsawProblems(puzzle.regionIds)).toBeNull();
     }
   });
 

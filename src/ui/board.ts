@@ -147,17 +147,16 @@ export function paintBoard(board: HTMLDivElement, cells: BoardCell[], view: Game
       }
     }
 
+    const shadows: string[] = [];
     if (view.playMode === 'windoku') {
       const edges = windowEdges(index);
-      const shadows: string[] = [];
       if (edges.n) shadows.push('inset 0 2px 0 var(--accent)');
       if (edges.s) shadows.push('inset 0 -2px 0 var(--accent)');
       if (edges.w) shadows.push('inset 2px 0 0 var(--accent)');
       if (edges.e) shadows.push('inset -2px 0 0 var(--accent)');
-      cell.button.style.boxShadow = shadows.join(', ');
-    } else {
-      cell.button.style.boxShadow = '';
     }
+    if (view.hint?.cell === index) shadows.push('inset 0 0 0 2px var(--accent)');
+    cell.button.style.boxShadow = shadows.join(', ');
   }
 }
 

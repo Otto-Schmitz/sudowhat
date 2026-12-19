@@ -115,7 +115,7 @@ function makeSolved(
   for (let t = 0; t < tries; t++) {
     const regionIds = mode === 'jigsaw' ? generateJigsawRegions(rng) : classicRegionGrid();
     const compiled = compile(mode, regionIds);
-    const solution = fillGrid(compiled, rng, mode === 'jigsaw' ? 8_000 : 20_000);
+    const solution = fillGrid(compiled, rng, 20_000);
     if (solution && isValidAssignment(solution, compiled)) {
       return { solution, compiled, regionIds };
     }
