@@ -109,20 +109,31 @@ export function mountApp(root: HTMLElement): void {
     digits.append(key);
     digitButtons.push(key);
   }
-  const notesBtn = button('tool');
-  const eraseBtn = button('tool');
-  const undoBtn = button('tool');
-  const redoBtn = button('tool');
-  const hintBtn = button('tool');
+  const notesBtn = toolButton(ICON_NOTES);
+  const eraseBtn = toolButton(ICON_ERASE);
+  const undoBtn = toolButton(ICON_UNDO);
+  const redoBtn = toolButton(ICON_REDO);
+  const hintBtn = toolButton(ICON_HINT);
+  const notesFlag = el('span', 'tool-flag');
+  notesFlag.setAttribute('aria-hidden', 'true');
+  notesBtn.append(notesFlag);
   notesBtn.addEventListener('click', () => !busy && game.toggleNotes());
   eraseBtn.addEventListener('click', () => !busy && game.erase());
   undoBtn.addEventListener('click', () => !busy && game.undo());
   redoBtn.addEventListener('click', () => !busy && game.redo());
   hintBtn.addEventListener('click', () => !busy && game.requestHint());
   const tools = el('div', 'tools');
-  tools.append(notesBtn, eraseBtn, undoBtn, redoBtn, hintBtn);
+  tools.append(undoBtn, redoBtn, eraseBtn, notesBtn, hintBtn);
+  const sideHead = el('div', 'side-head');
+  const sideStats = el('div', 'side-stats');
+  const sideClock = el('div', 'side-clock');
+  sideHead.append(sideStats, sideClock);
+  const newPlayBtn = button('solid new-play');
+  newPlayBtn.addEventListener('click', () => {
+    if (!busy) openNewGame();
+  });
   const keypad = el('div', 'keypad');
-  keypad.append(digits, tools);
+  keypad.append(sideHead, tools, digits, newPlayBtn);
 
   const toast = el('p', 'toast');
   toast.setAttribute('role', 'status');
@@ -349,11 +360,12 @@ export function mountApp(root: HTMLElement): void {
     pauseBody.textContent = t('paused.body');
     resumeBtn.textContent = t('action.resume');
     loadText.textContent = t('loading');
-    notesBtn.textContent = t('action.notes');
-    eraseBtn.textContent = t('action.erase');
-    undoBtn.textContent = t('action.undo');
-    redoBtn.textContent = t('action.redo');
-    hintBtn.textContent = t('action.hint');
+    paintTool(notesBtn, t('action.notes'));
+    paintTool(eraseBtn, t('action.erase'));
+    paintTool(undoBtn, t('action.undo'));
+    paintTool(redoBtn, t('action.redo'));
+    paintTool(hintBtn, t('action.hint'));
+    newPlayBtn.textContent = t('action.new');
     digits.setAttribute('aria-label', t('board.label'));
     for (let digit = 1; digit <= 9; digit++) {
       digitButtons[digit - 1]!.setAttribute('aria-label', t('digit', { n: digit }));
@@ -387,6 +399,7 @@ export function mountApp(root: HTMLElement): void {
     hints.textContent = t('hints.count', { n: view.hintsUsed });
     hintLine.textContent = hintMessage(view);
     notesBtn.setAttribute('aria-pressed', view.notesMode ? 'true' : 'false');
+    notesFlag.textContent = view.notesMode ? 'ON' : 'OFF';
     undoBtn.disabled = !view.canUndo || busy;
     redoBtn.disabled = !view.canRedo || busy;
     const noteMask = view.notesMode ? (view.notes[view.selected] ?? 0) : 0;
@@ -522,6 +535,18 @@ export function mountApp(root: HTMLElement): void {
     paintDiff();
     newDialog.showModal();
   }
+  const desktopLayout = window.matchMedia('(min-width: 1025px)');
+  function placePlayChrome(): void {
+    if (desktopLayout.matches) {
+      sideStats.append(mistakes, hints);
+      sideClock.append(timer, pauseBtn);
+    } else {
+      topActions.prepend(pauseBtn, timer);
+      meta.append(mistakes, hints);
+    }
+  }
+  desktopLayout.addEventListener('change', placePlayChrome);
+  placePlayChrome();
   newBtn.button.addEventListener('click', () => {
     menuDialog.close();
     openNewGame();
@@ -811,6 +836,26 @@ const ICON_SHARE = glyph('<path d="M8 12.5 16 8M8 12.5 16 17M7 13.5a2.2 2.2 0 1 
 const ICON_STATS = glyph('<path d="M5 19V10M12 19V5M19 19v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
 const ICON_HELP = glyph('<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.8-1.2 1.6V14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 17h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>');
 const ICON_GEAR = glyph('<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+
+const ICON_UNDO = glyph('<path d="M9 8H5V4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 8.2A7 7 0 1 1 6 16.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+const ICON_REDO = glyph('<path d="M15 8h4V4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.8 8.2A7 7 0 1 0 18 16.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+const ICON_ERASE = glyph('<path d="M4.8 14.2 13 6a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 17H7.5L4.8 14.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 17h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+const ICON_NOTES = glyph('<path d="M5 19h4L19 9l-4-4L5 15v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5 17.5 10.5" fill="none" stroke="currentColor" stroke-width="1.8"/>');
+const ICON_HINT = glyph('<path d="M9 18h6M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.5-1.1 1.2-1.1 2.2h-5c0-1-.4-1.7-1.1-2.2A6 6 0 0 1 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>');
+
+function toolButton(icon: string): HTMLButtonElement {
+  const node = button('tool');
+  node.innerHTML = icon;
+  const label = el('span', 'tool-label');
+  node.append(label);
+  return node;
+}
+
+function paintTool(node: HTMLButtonElement, label: string): void {
+  node.setAttribute('aria-label', label);
+  const text = node.querySelector('.tool-label');
+  if (text) text.textContent = label;
+}
 
 function menuItem(icon: string): { button: HTMLButtonElement; label: HTMLSpanElement } {
   const node = button('menu-item');
