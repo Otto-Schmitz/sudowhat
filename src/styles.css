@@ -600,39 +600,69 @@ th:first-child, td:first-child { text-align: left; }
 }
 
 @media (min-width: 1025px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
   .app {
-    width: min(100%, 980px);
-    padding-top: 24px;
+    --play-gap: clamp(20px, 2.2vw, 36px);
+    --board-size: min(calc(100dvh - 132px), calc((100vw - 64px) / 1.78));
+    width: min(100%, calc(var(--board-size) * 1.72 + var(--play-gap)));
+    height: 100dvh;
+    padding: 16px 20px 18px;
     display: grid;
     grid-template:
       "head head" auto
-      "board keys" auto
+      "board keys" minmax(0, 1fr)
       "hint hint" auto
       "meta meta" auto
       "foot foot" auto
-      / minmax(0, 1fr) 340px;
-    align-items: start;
-    column-gap: 28px;
+      / auto auto;
+    justify-content: center;
+    align-content: stretch;
+    column-gap: var(--play-gap);
+    row-gap: 8px;
   }
 
   .top { grid-area: head; }
-  .board-wrap { grid-area: board; }
+  .board-wrap {
+    grid-area: board;
+    width: var(--board-size);
+    height: var(--board-size);
+    align-self: center;
+    container-type: size;
+  }
+  .board-scroll {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
   .hint-line { grid-area: hint; }
   .meta { display: none; }
   .keypad {
     grid-area: keys;
-    width: 100%;
+    width: calc(var(--board-size) * 0.72);
+    height: var(--board-size);
     max-width: none;
     margin: 0;
     align-self: center;
-    gap: 16px;
+    gap: clamp(10px, 1.4vh, 16px);
   }
   .toast { grid-area: foot; }
 
   .board {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    max-width: none;
     margin-inline: 0;
-    max-width: 560px;
   }
+
+  .row { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+
+  .cell .value { font-size: clamp(1.15rem, 38cqmin, 3.2rem); }
+  .notes i { font-size: clamp(8px, 15cqmin, 16px); }
 
   .side-head {
     display: flex;
@@ -663,30 +693,41 @@ th:first-child, td:first-child { text-align: left; }
   }
 
   .tool {
-    width: 54px;
-    height: 54px;
-    min-width: 54px;
-    min-height: 54px;
+    width: clamp(48px, 5.4vh, 68px);
+    height: clamp(48px, 5.4vh, 68px);
+    min-width: 48px;
+    min-height: 48px;
     border-radius: 50%;
     background: var(--pad);
     color: var(--accent);
   }
 
-  .digits { gap: 12px; }
+  .tool svg {
+    width: clamp(20px, 2.3vh, 28px);
+    height: clamp(20px, 2.3vh, 28px);
+  }
+
+  .digits {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: clamp(8px, 1.2vh, 14px);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
 
   .digit {
-    aspect-ratio: 1;
-    min-height: 88px;
+    aspect-ratio: auto;
+    min-height: 0;
+    height: auto;
     border-radius: 16px;
-    font-size: 2.15rem;
+    font-size: clamp(1.7rem, 3.6vh, 2.8rem);
   }
 
   .new-play {
     display: block;
     width: 100%;
-    min-height: 54px;
+    min-height: clamp(48px, 5.6vh, 64px);
     border-radius: 14px;
-    font-size: 1.05rem;
+    font-size: clamp(1rem, 1.6vh, 1.2rem);
   }
 }
 

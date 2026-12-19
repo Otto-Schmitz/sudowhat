@@ -56,5 +56,5 @@ O gerador, o classificador e a grade passam a usar o modo sem mais nenhum `if`.
 - Killer (gaiolas de soma) ficou para uma fase seguinte. O lugar natural é um campo opcional na variante, ao lado de `groups` e `exclusions`.
 - Não há swordfish, XY-wing, chains nem forcing chains. Puzzle que precise disso sai como expert.
 - A solução fica no `localStorage` para retomada, erros e dicas. Quem abrir o armazenamento vê a resposta.
-- No celular a partida inteira cabe na altura da tela. As ferramentas ficam com ícone e nome, e os números em uma linha. Em um aparelho muito baixo as casas ficam menores que 44 px. No computador o teclado fica à direita do mapa, com números grandes, ferramentas circulares e o botão de novo jogo.
+- No celular a partida inteira cabe na altura da tela. As ferramentas ficam com ícone e nome, e os números em uma linha. Em um aparelho muito baixo as casas ficam menores que 44 px. No computador o teclado fica à direita do mapa, com números grandes, ferramentas circulares e o botão de novo jogo. O mapa e o painel crescem com a altura da janela.
 - Não há assets nem fontes baixadas. O texto usa a fonte do sistema, inclusive para japonês, russo e chinês.
