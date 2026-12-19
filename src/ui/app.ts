@@ -124,11 +124,10 @@ export function mountApp(root: HTMLElement): void {
   const keypad = el('div', 'keypad');
   keypad.append(digits, tools);
 
-  const seedLine = el('p', 'seed-line');
   const toast = el('p', 'toast');
   toast.setAttribute('role', 'status');
 
-  root.replaceChildren(top, boardWrap, hintLine, meta, keypad, seedLine, toast);
+  root.replaceChildren(top, boardWrap, hintLine, meta, keypad, toast);
 
   const menuDialog = dialog();
   menuDialog.classList.add('sheet');
@@ -194,21 +193,9 @@ export function mountApp(root: HTMLElement): void {
     diffButtons.push(key);
   }
   diffField.append(diffLabel, segment);
-  const seedField = el('label', 'field');
-  const seedLabel = el('span');
-  const seedInput = document.createElement('input');
-  seedInput.name = 'seed';
-  seedInput.autocomplete = 'off';
-  seedInput.spellcheck = false;
-  const randomBtn = button('');
-  randomBtn.type = 'button';
-  randomBtn.addEventListener('click', () => {
-    seedInput.value = randomSeed();
-  });
-  seedField.append(seedLabel, seedInput, randomBtn);
   const startBtn = button('solid');
   startBtn.type = 'submit';
-  newForm.append(modeField, diffField, seedField, startBtn);
+  newForm.append(modeField, diffField, startBtn);
   newDialog.querySelector('.dialog-body')!.append(newTitle, newForm);
 
   const settingsDialog = dialog();
@@ -327,9 +314,6 @@ export function mountApp(root: HTMLElement): void {
     newTitle.textContent = t('new.title');
     modeLabel.textContent = t('new.mode');
     diffLabel.textContent = t('new.diff');
-    seedLabel.textContent = t('new.seed');
-    seedInput.placeholder = t('new.seedPh');
-    randomBtn.textContent = t('action.randomSeed');
     startBtn.textContent = t('action.start');
     for (const option of modeSelect.options) option.textContent = t(modeKey(option.value));
     paintDiff();
@@ -383,7 +367,6 @@ export function mountApp(root: HTMLElement): void {
         : t(modeKey(view.playMode));
     const daily = view.daily ? ` · ${t('daily.tag')}` : '';
     subtitle.textContent = `${modeName} · ${t(diffKey(view.achieved))}${daily}`;
-    seedLine.textContent = t('seed.label', { seed: view.seed });
     const clock = formatTime(game.elapsed());
     timer.textContent = clock;
     timer.setAttribute('aria-label', t('timer', { time: clock }));
@@ -536,7 +519,6 @@ export function mountApp(root: HTMLElement): void {
     const view = game.view();
     modeSelect.value = view.mode;
     chosenDiff = view.difficulty;
-    seedInput.value = '';
     paintDiff();
     newDialog.showModal();
   }
@@ -584,9 +566,8 @@ export function mountApp(root: HTMLElement): void {
   newForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const mode = modeSelect.value as Mode;
-    const seed = seedInput.value.trim() || randomSeed();
     newDialog.close();
-    requestLaunch({ mode, difficulty: chosenDiff, seed, daily: false });
+    requestLaunch({ mode, difficulty: chosenDiff, seed: randomSeed(), daily: false });
   });
   themeSelect.addEventListener('change', () => {
     settings = { ...settings, theme: themeSelect.value as ThemeChoice };

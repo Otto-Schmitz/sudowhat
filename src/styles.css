@@ -152,7 +152,7 @@ h1 {
   line-height: 1;
 }
 
-.subtitle, .seed-line, .meta, .hint-line {
+.subtitle, .meta, .hint-line {
   margin: 0;
   color: var(--muted);
   font-size: 0.92rem;
@@ -535,7 +535,7 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.45); }
 
 .field:not([hidden]) { display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
 
-.field select, .field input, .segment button {
+.field select, .segment button {
   min-height: 44px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -609,7 +609,7 @@ th:first-child, td:first-child { text-align: left; }
 
   h1 { font-size: 1.12rem; }
 
-  .subtitle, .seed-line, .meta, .hint-line {
+  .subtitle, .meta, .hint-line {
     font-size: 0.75rem;
     white-space: nowrap;
     overflow: hidden;
@@ -660,7 +660,7 @@ th:first-child, td:first-child { text-align: left; }
 
   .cell .value { font-size: clamp(12px, 5.4cqmin, 30px); }
 
-  .meta, .hint-line, .seed-line, .toast, .keypad { flex: none; min-width: 0; }
+  .meta, .hint-line, .toast, .keypad { flex: none; min-width: 0; }
 
   .digits, .tools { gap: 6px; }
   .digits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -707,7 +707,7 @@ th:first-child, td:first-child { text-align: left; }
   .hint-line { grid-area: hint; }
   .meta { grid-area: meta; }
   .keypad { grid-area: keys; align-self: end; max-width: none; }
-  .seed-line, .toast { grid-area: foot; }
+  .toast { grid-area: foot; }
 }
 
 @media (prefers-reduced-motion: reduce) {
